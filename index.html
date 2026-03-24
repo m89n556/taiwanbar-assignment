@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>題目二：專案 — PM 決策流程</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface-hover: #1a1a24;
+    --border: #2a2a3a;
+    --border-active: #5b6abf;
+    --text: #e8e8f0;
+    --text-dim: #9898b0;
+    --text-muted: #555568;
+    --accent: #7b8aef;
+    --accent-glow: rgba(123, 138, 239, 0.15);
+    --accent-bright: #9ba6f7;
+    --warning: #f0a050;
+    --warning-glow: rgba(240, 160, 80, 0.1);
+    --danger: #e06070;
+    --success: #50c090;
+    --tag-blue: #3a4a8f;
+    --tag-orange: #7a4a2a;
+    --tag-green: #2a6a4a;
+    --tag-red: #6a2a3a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans TC', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  .container {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 56px 24px 80px;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeUp .8s ease-out;
+  }
+
+  .header-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+    display: block;
+  }
+
+  .header h1 {
+    font-size: clamp(26px, 5vw, 40px);
+    font-weight: 900;
+    line-height: 1.3;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, var(--text) 0%, var(--accent-bright) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .header-sub {
+    font-size: 15px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* ── Context Tags ── */
+  .context-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 44px;
+    animation: fadeUp .8s ease-out .12s both;
+  }
+
+  .context-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    background: var(--surface);
+    white-space: nowrap;
+  }
+
+  /* ── Scenario Box ── */
+  .scenario {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 30px;
+    margin-bottom: 48px;
+    position: relative;
+    animation: fadeUp .8s ease-out .25s both;
+  }
+
+  .scenario::before {
+    content: '情境';
+    position: absolute;
+    top: -10px;
+    left: 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--warning);
+    background: var(--bg);
+    padding: 0 10px;
+  }
+
+  .scenario p {
+    font-size: 15px;
+    line-height: 1.85;
+    color: var(--text-dim);
+  }
+
+  .scenario strong { color: var(--warning); font-weight: 700; }
+  .hl { font-family: 'Space Mono', monospace; color: var(--accent-bright); font-weight: 700; }
+
+  /* ── Timeline ── */
+  .timeline { position: relative; padding-left: 48px; }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 18px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--accent) 0%, var(--border) 100%);
+  }
+
+  /* ── Step Card ── */
+  .step {
+    position: relative;
+    margin-bottom: 22px;
+    opacity: 0;
+    transform: translateY(20px);
+    animation: fadeUp .6s ease-out forwards;
+  }
+  .step:nth-child(1) { animation-delay: .45s; }
+  .step:nth-child(2) { animation-delay: .6s; }
+  .step:nth-child(3) { animation-delay: .75s; }
+  .step:nth-child(4) { animation-delay: .9s; }
+  .step:nth-child(5) { animation-delay: 1.05s; }
+
+  .step-dot {
+    position: absolute;
+    left: -38px;
+    top: 24px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    z-index: 2;
+    transition: all .3s;
+  }
+
+  .step.active .step-dot {
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .step-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all .35s cubic-bezier(.2,0,0,1);
+  }
+
+  .step-card:hover {
+    border-color: var(--border-active);
+    background: var(--surface-hover);
+    transform: translateX(4px);
+  }
+
+  .step.active .step-card {
+    border-color: var(--border-active);
+    box-shadow: 0 4px 24px var(--accent-glow);
+  }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 24px;
+  }
+
+  .step-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(123,138,239,.1);
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-title-group { flex: 1; }
+
+  .step-title { font-size: 17px; font-weight: 700; margin-bottom: 2px; }
+
+  .step-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .step-toggle {
+    font-size: 18px;
+    color: var(--text-muted);
+    transition: transform .3s;
+    flex-shrink: 0;
+  }
+
+  .step.active .step-toggle { transform: rotate(180deg); }
+
+  .step-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .5s cubic-bezier(.2,0,0,1);
+  }
+
+  .step.active .step-body { max-height: 1600px; }
+
+  .step-content {
+    padding: 0 24px 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .step-content p {
+    font-size: 14.5px;
+    line-height: 1.9;
+    color: var(--text-dim);
+    margin-top: 16px;
+  }
+
+  /* ── Callout blocks ── */
+  .key-question {
+    margin-top: 14px;
+    padding: 14px 18px;
+    background: var(--accent-glow);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    font-size: 14px;
+    color: var(--accent-bright);
+    line-height: 1.75;
+  }
+  .key-question::before { content: '💬 '; }
+
+  .action-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .action-tag {
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-weight: 500;
+  }
+  .action-tag.blue   { background: var(--tag-blue);   color: #8a9aef; }
+  .action-tag.orange  { background: var(--tag-orange); color: #f0a050; }
+  .action-tag.green   { background: var(--tag-green);  color: #50c090; }
+  .action-tag.red     { background: var(--tag-red);    color: #e06070; }
+
+  /* ── Data blocks ── */
+  .data-block {
+    margin-top: 14px;
+    padding: 16px 18px;
+    background: rgba(80,192,144,.05);
+    border: 1px solid rgba(80,192,144,.15);
+    border-radius: 10px;
+  }
+
+  .data-block-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--success);
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+  }
+
+  .data-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(80,192,144,.08);
+    font-size: 13.5px;
+    color: var(--text-dim);
+  }
+  .data-row:last-child { border-bottom: none; }
+
+  .data-value {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    color: var(--success);
+  }
+  .data-value.danger  { color: var(--danger); }
+  .data-value.warning { color: var(--warning); }
+
+  /* ── Impact meter ── */
+  .impact-meter {
+    margin-top: 14px;
+    padding: 16px 18px;
+    background: rgba(224,96,112,.05);
+    border: 1px solid rgba(224,96,112,.15);
+    border-radius: 10px;
+  }
+
+  .impact-meter-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--danger);
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+
+  .meter-bar {
+    height: 8px;
+    background: rgba(224,96,112,.15);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .meter-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s ease-out 1.5s;
+    width: 0;
+  }
+  .meter-fill.high { background: linear-gradient(90deg, var(--warning), var(--danger)); }
+  .step.active .meter-fill.high { width: 78%; }
+
+  .meter-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* ── Supplement section ── */
+  .supplement {
+    margin-top: 40px;
+    animation: fadeUp .6s ease-out 1.3s both;
+  }
+
+  .supplement-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    transition: all .3s;
+  }
+
+  .supplement-header:hover {
+    border-color: var(--warning);
+    background: var(--surface-hover);
+  }
+
+  .supplement.active .supplement-header {
+    border-color: var(--warning);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 4px 20px var(--warning-glow);
+  }
+
+  .supplement-icon {
+    font-size: 20px;
+    width: 36px; height: 36px;
+    background: rgba(240,160,80,.1);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .supplement-title {
+    flex: 1;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .supplement-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .supplement-toggle {
+    font-size: 18px;
+    color: var(--text-muted);
+    transition: transform .3s;
+  }
+  .supplement.active .supplement-toggle { transform: rotate(180deg); }
+
+  .supplement-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .6s cubic-bezier(.2,0,0,1);
+  }
+  .supplement.active .supplement-body { max-height: 3000px; }
+
+  .supplement-content {
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+  }
+
+  .supplement-content p {
+    font-size: 14.5px;
+    line-height: 1.9;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+  }
+  .supplement-content p:last-child { margin-bottom: 0; }
+
+  .supplement-section-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    color: var(--warning);
+    margin-top: 20px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(240,160,80,.15);
+  }
+
+  /* ── Pipeline diagram ── */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 20px 0;
+    overflow-x: auto;
+    padding: 8px 0;
+  }
+
+  .pipeline-node {
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-align: center;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-dim);
+    min-width: 90px;
+  }
+
+  .pipeline-node.highlight {
+    border-color: var(--accent);
+    color: var(--accent-bright);
+    background: var(--accent-glow);
+  }
+
+  .pipeline-arrow {
+    font-size: 16px;
+    color: var(--text-muted);
+    padding: 0 6px;
+    flex-shrink: 0;
+  }
+
+  /* ── Conclusion ── */
+  .conclusion {
+    margin-top: 44px;
+    padding: 30px;
+    background: linear-gradient(135deg, rgba(123,138,239,.08) 0%, rgba(80,192,144,.05) 100%);
+    border: 1px solid var(--border-active);
+    border-radius: 16px;
+    text-align: center;
+    animation: fadeUp .6s ease-out 1.5s both;
+  }
+
+  .conclusion-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .conclusion h3 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .conclusion p {
+    font-size: 14.5px;
+    line-height: 1.8;
+    color: var(--text-dim);
+    max-width: 620px;
+    margin: 0 auto;
+  }
+
+  .principle-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 18px;
+  }
+
+  .principle-pill {
+    font-size: 13px;
+    padding: 8px 18px;
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    background: var(--surface);
+  }
+
+  .footer {
+    text-align: center;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    animation: fadeUp .6s ease-out 1.7s both;
+  }
+  .footer p {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 600px) {
+    .container { padding: 36px 16px 60px; }
+    .timeline { padding-left: 36px; }
+    .timeline::before { left: 12px; }
+    .step-dot { left: -30px; }
+    .step-header { padding: 16px 18px; }
+    .step-content { padding: 0 18px 20px; }
+    .scenario { padding: 22px 20px; }
+    .pipeline { gap: 0; }
+    .pipeline-node { min-width: 70px; padding: 8px 10px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header class="header">
+    <span class="header-label">題目二：專案</span>
+    <h1>回應設計師 A 的工時需求</h1>
+    <p class="header-sub">
+      視覺設計師 A 完成 L1 分鏡後提出：接下來 14 課每課需額外 6 小時，共 84 小時。<br>
+      身為 PM，以下是我依序考量的五個決策步驟。
+    </p>
+  </header>
+
+  <!-- Context -->
+  <div class="context-bar">
+    <span class="context-tag">📅 每門課 6-8 週</span>
+    <span class="context-tag">👥 製作人 · 導演 · PM · 講師</span>
+    <span class="context-tag">📊 PM 同時管 2-3 檔</span>
+    <span class="context-tag">⏱ 基本分鏡 20hr / A 實際 ≈ 18hr</span>
+    <span class="context-tag">🔀 A 每週其他專案 13hr</span>
+  </div>
+
+  <!-- Scenario -->
+  <div class="scenario">
+    <p>
+      設計師 A 完成 L1 的課程分鏡後提出需求：這堂課程較為複雜，接下來 <span class="hl">14</span> 課中，每一課的分鏡都要多新增 <span class="hl">6</span> 小時工作時間才能完成，總共會多花 <strong>84 小時</strong>。身為專案經理，我會依序考慮以下條件並做出回應。
+    </p>
+  </div>
+
+  <!-- Timeline -->
+  <div class="timeline">
+
+    <!-- Step 1 -->
+    <div class="step" id="step-1">
+      <div class="step-dot"></div>
+      <div class="step-card" onclick="toggleStep(1)">
+        <div class="step-header">
+          <div class="step-number">01</div>
+          <div class="step-title-group">
+            <div class="step-title">釐清問題</div>
+            <div class="step-subtitle">確認具體原因與複雜度來源</div>
+          </div>
+          <div class="step-toggle">▾</div>
+        </div>
+        <div class="step-body">
+          <div class="step-content">
+            <p>
+              考量到 A 過往效率很好，我會先確認 L1 的內容，請 A 說明此次增加作業時間的具體原因，找出造成問題的原因是哪個環節產生的。
+            </p>
+            <div class="key-question">
+              是課程製作人給的內容本身結構複雜、資訊密度高？是講師的教學風格需要更多視覺輔助？還是導演對這門課的影像規格要求比以往更高？
+            </div>
+            <p>
+              因為如果複雜度的根源在上游，光靠 A 多花時間不一定能解決問題，甚至可能花了 26 小時還是來回修改。
+            </p>
+            <div class="action-tags">
+              <span class="action-tag blue">與 A 深入對話</span>
+              <span class="action-tag orange">確認 L1 實際工時</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step" id="step-2">
+      <div class="step-dot"></div>
+      <div class="step-card" onclick="toggleStep(2)">
+        <div class="step-header">
+          <div class="step-number">02</div>
+          <div class="step-title-group">
+            <div class="step-title">與利害關係人溝通</div>
+            <div class="step-subtitle">交叉驗證，確認上游是否能優化</div>
+          </div>
+          <div class="step-toggle">▾</div>
+        </div>
+        <div class="step-body">
+          <div class="step-content">
+            <p>
+              詢問課程製作人：這門課的內容結構是否確實比一般課程複雜？問導演：影像調度上是否對分鏡有更高的要求或不同的規格？
+            </p>
+            <div class="key-question">
+              這樣做有兩個目的——驗證 A 的判斷是否與團隊其他成員的認知一致，同時確認問題是否能在流程上游被解決。
+            </div>
+            <p>
+              比方說，如果是內容結構導致的複雜，製作人能不能在給 A 素材時就做更清楚的段落拆分，降低 A 的理解和轉化成本？
+            </p>
+            <div class="action-tags">
+              <span class="action-tag blue">詢問課程製作人</span>
+              <span class="action-tag blue">詢問課程導演</span>
+              <span class="action-tag green">比對團隊共識</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="step" id="step-3">
+      <div class="step-dot"></div>
+      <div class="step-card" onclick="toggleStep(3)">
+        <div class="step-header">
+          <div class="step-number">03</div>
+          <div class="step-title-group">
+            <div class="step-title">評估其他專案受影響的程度</div>
+            <div class="step-subtitle">量化產線衝擊與跨專案風險</div>
+          </div>
+          <div class="step-toggle">▾</div>
+        </div>
+        <div class="step-body">
+          <div class="step-content">
+            <p>
+              每課多 6 小時，A 扣掉其他專案每週剩餘的可用時數有限，勢必影響其他專案。我會評估這個延遲會不會讓分鏡交付晚於導演需要開始準備影像調度的時間點。
+            </p>
+            <p>
+              在 6-8 週的週期裡，每個環節的緩衝時段有限，如果分鏡延後，導演的前置作業被壓縮，最終可能影響到拍攝檔期。而且我同時管 2-3 檔，如果 A 也參與其他專案，他的時間衝突會連帶影響我手上其他課程的進度。
+            </p>
+            <div class="impact-meter">
+              <div class="impact-meter-title">⚠ 跨專案連鎖風險</div>
+              <div class="meter-bar"><div class="meter-fill high"></div></div>
+              <div class="meter-label"><span>低</span><span>高風險</span><span>高</span></div>
+            </div>
+            <div class="action-tags">
+              <span class="action-tag red">重算整體時程表</span>
+              <span class="action-tag orange">標記跨專案風險</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="step" id="step-4">
+      <div class="step-dot"></div>
+      <div class="step-card" onclick="toggleStep(4)">
+        <div class="step-header">
+          <div class="step-number">04</div>
+          <div class="step-title-group">
+            <div class="step-title">在團隊層級探索解決方案</div>
+            <div class="step-subtitle">產線問題，解法不只落在 A 身上</div>
+          </div>
+          <div class="step-toggle">▾</div>
+        </div>
+        <div class="step-body">
+          <div class="step-content">
+            <p>
+              既然這是產線問題，解法也不該只落在 A 身上。可能的方向包括：
+            </p>
+            <div class="key-question">
+              製作人在前期提供更結構化的內容整理，降低 A 的轉化時間<br>
+              導演提前與 A 對齊影像方向，減少來回修改<br>
+              調整這門課在整體排程中的優先順序，把更多連續時段留給 A 處理
+            </div>
+            <div class="action-tags">
+              <span class="action-tag green">優化上游交付物</span>
+              <span class="action-tag blue">導演提前介入</span>
+              <span class="action-tag orange">調整排程優先序</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 5 -->
+    <div class="step" id="step-5">
+      <div class="step-dot"></div>
+      <div class="step-card" onclick="toggleStep(5)">
+        <div class="step-header">
+          <div class="step-number">05</div>
+          <div class="step-title-group">
+            <div class="step-title">做出決策</div>
+            <div class="step-subtitle">對齊會議 + 分階段檢查點</div>
+          </div>
+          <div class="step-toggle">▾</div>
+        </div>
+        <div class="step-body">
+          <div class="step-content">
+            <p>
+              我會帶著前面蒐集到的資訊，拉一個簡短的對齊會議讓製作人、導演、A 一起確認複雜度的來源和可能的協作調整。
+            </p>
+            <p>
+              在那之後，再根據實際情況決定工時的調整幅度，並設定分階段的檢查點。同時把對整體時程的影響評估清楚，必要時提前調整拍攝檔期或與其他專案的資源分配。
+            </p>
+            <div class="action-tags">
+              <span class="action-tag green">分階段檢查點</span>
+              <span class="action-tag blue">團隊對齊會議</span>
+              <span class="action-tag red">風險回報</span>
+              <span class="action-tag orange">資源重分配</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Supplement Section ── -->
+  <div class="supplement" id="supplement">
+    <div class="supplement-header" onclick="toggleSupplement()">
+      <div class="supplement-icon">📐</div>
+      <div class="step-title-group">
+        <div class="supplement-title">補充：每堂課多 6 小時輻射出去的影響範圍</div>
+        <div class="supplement-subtitle">工時推算 · 產線衝擊 · 骨牌效應</div>
+      </div>
+      <div class="supplement-toggle">▾</div>
+    </div>
+    <div class="supplement-body">
+      <div class="supplement-content">
+
+        <div class="supplement-section-title">A 的可用時數推算</div>
+        <div class="data-block">
+          <div class="data-block-title">⏱ 每週時間分配</div>
+          <div class="data-row">
+            <span>每週標準工時</span>
+            <span class="data-value">40 hr</span>
+          </div>
+          <div class="data-row">
+            <span>其他專案佔用</span>
+            <span class="data-value warning">−13 hr</span>
+          </div>
+          <div class="data-row">
+            <span>會議 / 溝通 / 雜務（估）</span>
+            <span class="data-value warning">−7 hr</span>
+          </div>
+          <div class="data-row">
+            <span>可用於本課分鏡</span>
+            <span class="data-value">≈ 20 hr/週</span>
+          </div>
+        </div>
+
+        <p>
+          假設 A 一週標準工時是 40 小時，其中 13 小時已經分配給其他專案，剩下 27 小時。但這 27 小時不會全部用在這一門課的分鏡上——A 可能還有會議、溝通、其他雜務。實際可用於這門課分鏡的時間，可能只有 20 小時左右，甚至更少。
+        </p>
+
+        <div class="supplement-section-title">交付節奏的變化</div>
+        <div class="data-block">
+          <div class="data-block-title">📐 分鏡交付節奏</div>
+          <div class="data-row">
+            <span>原本每課分鏡</span>
+            <span class="data-value">18-20 hr ≈ 1 週/課</span>
+          </div>
+          <div class="data-row">
+            <span>調整後每課分鏡</span>
+            <span class="data-value danger">26 hr ≈ 1.3 週/課</span>
+          </div>
+          <div class="data-row">
+            <span>14 課總交付時間差異</span>
+            <span class="data-value danger">14 週 → ~18 週</span>
+          </div>
+        </div>
+
+        <p>
+          原本一課分鏡大約 18-20 小時，如果 A 每週有 20 小時可用，理想狀態下大約一週可以完成一課的分鏡。但現在每課變成 26 小時，一週就做不完一課了，可能需要將近 1.3 週才能交出一課的分鏡。14 課算下來，光是分鏡這個環節就會被顯著拉長。
+        </p>
+
+        <div class="supplement-section-title">產線中的位置</div>
+
+        <div class="pipeline">
+          <div class="pipeline-node">內容定稿<br><span style="font-size:10px;color:var(--text-muted)">製作人 + 講師</span></div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-node">試教</div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-node highlight">分鏡設計<br><span style="font-size:10px;color:var(--accent)">設計師 A</span></div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-node">影像調度<br><span style="font-size:10px;color:var(--text-muted)">導演</span></div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-node">拍攝</div>
+        </div>
+
+        <p>
+          一門課從試教到拍攝只有 6-8 週。分鏡不是第一個環節，也不是最後一個。在 A 開始畫分鏡之前，課程製作人和講師需要先完成內容定稿、試教；A 交出分鏡之後，導演需要時間根據分鏡去規劃影像調度，然後才能進入拍攝。所以分鏡實際上被夾在中間，它能用的時間可能只有整個週期中的 2-3 週。
+        </p>
+
+        <div class="supplement-section-title">導演端的壓縮效應</div>
+        <p>
+          如果原本 A 一週能交一課，導演每週都有新的分鏡可以開始準備，整條線是順暢流動的。但現在如果每課要 1.3 週，導演就會出現空等的情況，或者被迫壓縮自己的前置準備時間。導演準備不夠充分，拍攝現場就容易出問題、效率下降，甚至可能需要補拍。
+        </p>
+
+        <div class="supplement-section-title">跨專案骨牌效應</div>
+        <p>
+          我同時管 2-3 門課。如果 A 也參與了我手上的其他課程，他在這門課多花的時間，就是從其他課程借來的。等於這門課的延遲不只影響自己，還可能讓另一門課的分鏡也跟著延後。而且其他課的導演、講師、拍攝檔期都是早就排好的，一門課的延遲可能像骨牌一樣推倒其他課的排程。
+        </p>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Conclusion -->
+  <div class="conclusion">
+    <div class="conclusion-label">CORE PRINCIPLE</div>
+    <h3>這不是「A 的工時問題」，而是「產線的協作問題」</h3>
+    <p>
+      PM 的角色不是批准或拒絕一個數字，而是找出問題的系統性根源，量化對整條產線的衝擊，並協調團隊一起用最有效率的方式解決。
+    </p>
+    <div class="principle-pills">
+      <span class="principle-pill">🔍 釐清根因</span>
+      <span class="principle-pill">🤝 跨角色溝通</span>
+      <span class="principle-pill">📊 量化衝擊</span>
+      <span class="principle-pill">🔗 系統性解題</span>
+      <span class="principle-pill">📌 分階段檢查</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    <p>點擊每個步驟卡片展開詳細內容</p>
+  </div>
+
+</div>
+
+<script>
+function toggleStep(n) {
+  const step = document.getElementById('step-' + n);
+  const wasActive = step.classList.contains('active');
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  if (!wasActive) step.classList.add('active');
+}
+
+function toggleSupplement() {
+  document.getElementById('supplement').classList.toggle('active');
+}
+
+setTimeout(() => toggleStep(1), 1200);
+</script>
+
+</body>
+</html>
